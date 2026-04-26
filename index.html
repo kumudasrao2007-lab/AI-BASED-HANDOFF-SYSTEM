@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Smart Predictive Handoff</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+            color: white;
+            text-align: center;
+        }
+
+        h1 {
+            color: #00ffd5;
+        }
+
+        .box {
+            border: 1px solid #00ffd5;
+            margin: 10px;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            background: #00ffd5;
+            border: none;
+            color: black;
+            font-weight: bold;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>🚀 AI-Based Smart Predictive Network Handoff System</h1>
+
+<p>
+Intelligently switches towers using signal, congestion, and trend analysis for stable connectivity.
+</p>
+
+<button onclick="startSimulation()">Start</button>
+<button onclick="stopSimulation()">Stop</button>
+
+<div id="output"></div>
+
+<script>
+
+// -------------------------
+let towers = [
+    {name:"Tower A", signal:-65, load:30, stability:0.9, history:[]},
+    {name:"Tower B", signal:-72, load:55, stability:0.8, history:[]},
+    {name:"Tower C", signal:-80, load:20, stability:0.95, history:[]}
+];
+
+let current = towers[0];
+let interval = null;
+let isSwitching = false;
+
+// 🔥 NEW: stability control
+let stayCounter = 0;
+let MIN_STAY = 3; // stay at least 3 cycles before switching
+
+// -------------------------
+function random(min,max){
+    return Math.floor(Math.random()*(max-min+1))+min;
+}
+
+function updateEnvironment(){
+    for(let t of towers){
+
+        t.signal += random(-8,8);
+        t.signal = Math.max(-100, Math.min(-30, t.signal));
+
+        t.load += random(-15,15);
+        t.load = Math.max(0, Math.min(100, t.load));
+
+        t.stability += (Math.random()*0.25 - 0.12);
+        t.stability = Math.max(0, Math.min(1, t.stability));
+    }
+}
+
+// -------------------------
+function score(t){
+    let norm_signal=(t.signal+100)/70;
+    let norm_load=1-(t.load/100);
+    let norm_stability=t.stability;
+
+    return (0.5*norm_signal + 0.3*norm_load + 0.2*norm_stability);
+}
+
+// -------------------------
+function updateHistory(){
+    for(let t of towers){
+        let s = score(t);
+        t.history.push(s);
+
+        if(t.history.length > 3){
+            t.history.shift();
+        }
+    }
+}
+
+function isDropping(t){
+    if(t.history.length < 3) return false;
+    return (t.history[2] < t.history[1] && t.history[1] < t.history[0]);
+}
+
+// -------------------------
+function smartHandoff(){
+
+    let best = towers[0];
+
+    for(let t of towers){
+        if(score(t) > score(best)){
+            best = t;
+        }
+    }
+
+    let margin = 0.05;
+    let dropping = isDropping(current);
+
+    // 🔥 KEY: wait before switching
+    if(stayCounter < MIN_STAY){
+        return {newStation:current, switched:false, reason:"Stabilizing"};
+    }
+
+    if(dropping && best !== current){
+        return {newStation:best, switched:true, reason:"Trend-based Switch"};
+    }
+
+    if(current.signal < -75 || current.load > 65){
+        if(best !== current){
+            return {newStation:best, switched:true, reason:"Predictive Switch"};
+        }
+    }
+
+    if(best !== current){
+        if(score(best) - score(current) > margin){
+            return {newStation:best, switched:true, reason:"Optimization"};
+        }
+    }
+
+    return {newStation:current, switched:false, reason:"Stable"};
+}
+
+// -------------------------
+function runSystem(){
+
+    if(isSwitching) return;
+
+    let output = "<h3>📡 Live Tower Analysis</h3>";
+
+    for(let t of towers){
+        output += `
+        <div class="box">
+        <b>${t.name}</b><br>
+        Signal: ${t.signal} dBm<br>
+        Load: ${t.load}%<br>
+        Score: ${score(t).toFixed(2)}
+        </div>`;
+    }
+
+    updateHistory();
+
+    let decision = smartHandoff();
+
+    if(decision.switched){
+
+        isSwitching = true;
+
+        document.getElementById("output").innerHTML =
+        output +
+        `<h2 style="color:yellow">🔁 Switching: ${current.name} → ${decision.newStation.name}</h2>
+         <p>${decision.reason}</p>`;
+
+        setTimeout(()=>{
+            current = decision.newStation;
+            stayCounter = 0; // reset
+            isSwitching = false;
+            updateEnvironment();
+        },1500); // smooth delay
+
+    } else {
+
+        stayCounter++;
+
+        document.getElementById("output").innerHTML =
+        output +
+        `<h2 style="color:lightgreen">✅ Connected to ${current.name}</h2>
+         <p>${decision.reason}</p>`;
+
+        updateEnvironment();
+    }
+}
+
+// -------------------------
+function startSimulation(){
+    if(!interval){
+        interval = setInterval(runSystem, 900); // smoother speed
+    }
+}
+
+function stopSimulation(){
+    clearInterval(interval);
+    interval = null;
+}
+
+</script>
+
+</body>
+</html>
